@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Claude Code を OTel テレメトリ送信付きで起動するスクリプト
+# 既存の ~/.claude/settings.json を変更せずに、環境変数で一時的に設定する
+
+CLAUDE_CODE_ENABLE_TELEMETRY=1 \
+OTEL_METRICS_EXPORTER=otlp \
+OTEL_LOGS_EXPORTER=otlp \
+OTEL_EXPORTER_OTLP_PROTOCOL=grpc \
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317 \
+OTEL_METRICS_INCLUDE_SESSION_ID=true \
+OTEL_METRICS_INCLUDE_VERSION=true \
+OTEL_METRICS_INCLUDE_ACCOUNT_UUID=false \
+OTEL_METRIC_EXPORT_INTERVAL=60000 \
+OTEL_LOGS_EXPORT_INTERVAL=5000 \
+claude "$@"

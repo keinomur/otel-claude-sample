@@ -1,0 +1,51 @@
+extensions:
+  health_check:
+    endpoint: "0.0.0.0:13133"
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: "0.0.0.0:4317"
+      http:
+        endpoint: "0.0.0.0:4318"
+
+processors:
+  transform/remove-pii:
+    error_mode: ignore
+    metric_statements:
+      - context: datapoint
+        statements:
+          - delete_key(attributes, "user.email")
+          - delete_key(attributes, "user.account_uuid")
+          - delete_key(attributes, "user.account_id")
+    log_statements:
+      - context: log
+        statements:
+          - delete_key(attributes, "user.email")
+          - delete_key(attributes, "user.account_uuid")
+          - delete_key(attributes, "user.account_id")
+  deltatocumulative: {}
+  batch: {}
+
+exporters:
+  otlphttp/prometheus:
+    endpoint: "http://prometheus:9090/api/v1/otlp"
+    tls:
+      insecure: true
+  otlphttp/loki:
+    endpoint: "http://loki:3100/otlp"
+  debug:
+    verbosity: detailed
+
+service:
+  extensions: [health_check]
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      processors: [transform/remove-pii, deltatocumulative, batch]
+      exporters: [otlphttp/prometheus, debug]
+    logs:
+      receivers: [otlp]
+      processors: [transform/remove-pii, batch]
+      exporters: [otlphttp/loki, debug]
